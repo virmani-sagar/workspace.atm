@@ -1,0 +1,995 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Workspace | Any Time Mentor</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+:root {
+  --primary: #0756b5;
+  --dark: #172554;
+  --border: #dbe3ef;
+  --bg: #e8edf4;
+  --text: #1e293b;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 100%;
+  min-height: 100%;
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* HEADER */
+header {
+  background: var(--dark);
+  color: white;
+  padding: 15px 25px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: .2px;
+}
+
+header small {
+  color: #cbd5e1;
+  display: block;
+  margin-top: 4px;
+}
+
+/* BUTTONS */
+button {
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 15px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: .2s;
+}
+
+button:hover { opacity: .85; }
+
+.primary {
+  background: var(--primary);
+  color: white;
+}
+
+.secondary {
+  background: white;
+  color: var(--dark);
+  border: 1px solid var(--border);
+}
+
+.danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+button.active {
+  background: var(--primary);
+  color: white;
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+/* TOOLBAR */
+.toolbar {
+  background: white;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.toolbar button {
+  padding: 11px 15px;
+  font-size: 13px;
+}
+
+.toolbar input[type="color"] {
+  width: 38px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.toolbar input[type="range"] {
+  width: 95px;
+}
+
+.status {
+  font-size: 12px;
+  color: #64748b;
+  margin-left: auto;
+}
+
+/* MAIN WORKSPACE */
+.workspace {
+  width: 100%;
+  max-width: none;
+  flex: 1;
+  margin: 0;
+  padding: 12px 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.info {
+  background: #eaf2ff;
+  border: 1px solid #cbdcf7;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* EMPTY STATE */
+#emptyState {
+  width: 100%;
+  min-height: 65vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: white;
+  border: 2px dashed #b8c6d8;
+  border-radius: 10px;
+  text-align: center;
+  padding: 30px;
+}
+
+#emptyState h2 {
+  color: var(--dark);
+  font-size: 28px;
+}
+
+#emptyState p {
+  color: #64748b;
+}
+
+/* DOCUMENT AREA */
+#documentArea {
+  display: none;
+  width: 100%;
+  flex: 1;
+  min-height: 82vh;
+  background: #dce3ec;
+  padding: 18px;
+  border-radius: 8px;
+  overflow: auto;
+}
+
+/* PDF VIEWER */
+#pdfPage {
+  position: relative;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  background: white;
+  box-shadow: 0 3px 15px #0002;
+}
+
+#pdfCanvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#inkCanvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* HTML EDITOR */
+#htmlEditor {
+  display: none;
+  width: 100%;
+  height: 85vh;
+  min-height: 700px;
+  border: none;
+  background: white;
+  border-radius: 8px;
+}
+
+/* PAGE NAVIGATION */
+.pageControls {
+  display: none;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  margin: 12px 0;
+}
+
+#pageNumber {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+/* ACTIONS */
+.actions {
+  padding: 15px 0;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* FOOTER */
+footer {
+  width: 100%;
+  padding: 22px;
+  text-align: center;
+  background: white;
+  color: #64748b;
+  font-size: 13px;
+  border-top: 1px solid #dbe3ef;
+}
+
+footer > strong {
+  color: #172554;
+  font-size: 16px;
+}
+
+.footer-credit {
+  margin-top: 7px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.footer-credit strong {
+  color: #0756b5;
+}
+
+input[type="file"] {
+  display: none;
+}
+
+/* LARGE SCREENS */
+@media (min-width: 1200px) {
+  #documentArea {
+    min-height: 85vh;
+  }
+
+  #htmlEditor {
+    height: 88vh;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 700px) {
+  header {
+    padding: 13px;
+  }
+
+  .workspace {
+    padding: 8px;
+  }
+
+  #documentArea {
+    padding: 5px;
+    min-height: 75vh;
+  }
+
+  #htmlEditor {
+    height: 75vh;
+    min-height: 550px;
+  }
+
+  .toolbar {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .toolbar button {
+    padding: 9px;
+  }
+
+  .status {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+/* PRINT */
+@media print {
+  header,
+  .toolbar,
+  .info,
+  footer,
+  .actions,
+  .pageControls {
+    display: none !important;
+  }
+
+  .workspace {
+    padding: 0;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header>
+  <div>
+    <h1>Any Time Mentor</h1>
+    <small>Student Workspace · Learn. Practise. Improve.</small>
+  </div>
+
+  <div>
+    <button class="secondary" onclick="document.getElementById('fileInput').click()">
+      + Open Document
+    </button>
+    <input type="file" id="fileInput" accept=".pdf,.html,.htm">
+  </div>
+</header>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+
+  <button class="secondary active" id="penBtn" onclick="setTool('pen')">
+    ✎ Pen
+  </button>
+
+  <button class="secondary" id="highlighterBtn" onclick="setTool('highlighter')">
+    🖍 Highlight
+  </button>
+
+  <button class="secondary" id="textBtn" onclick="setTool('text')">
+    T Text
+  </button>
+
+  <button class="secondary" id="eraserBtn" onclick="setTool('eraser')">
+    ⌫ Eraser
+  </button>
+
+  <span style="font-size:12px">Colour</span>
+  <input type="color" id="colorPicker" value="#e11d48">
+
+  <span style="font-size:12px">Size</span>
+  <input type="range" id="brushSize" min="1" max="15" value="3">
+
+  <button class="secondary" onclick="undoLast()">↶ Undo</button>
+
+  <button class="danger" onclick="clearPage()">Clear Page</button>
+
+  <span class="status" id="status">No document opened</span>
+</div>
+
+<!-- WORKSPACE -->
+<div class="workspace">
+
+  <div class="info">
+    <strong>Instructions:</strong>
+    Open an HTML worksheet or PDF. Use the Pen to write,
+    Text to type answers, Highlight to mark important content,
+    and Eraser to remove annotations. Download your completed work when finished.
+  </div>
+
+  <div id="emptyState">
+    <h2>Welcome to your workspace</h2>
+    <p>Open your teacher's worksheet to start working.</p>
+
+    <button class="primary" onclick="document.getElementById('fileInput').click()">
+      Open HTML or PDF
+    </button>
+
+    <p style="font-size:12px;margin-top:20px">
+      Your work is processed locally in your browser.
+    </p>
+  </div>
+
+  <div class="pageControls" id="pageControls">
+    <button class="secondary" onclick="changePage(-1)">← Previous Page</button>
+    <span id="pageNumber">Page 1 of 1</span>
+    <button class="secondary" onclick="changePage(1)">Next Page →</button>
+  </div>
+
+  <div id="documentArea">
+
+    <div id="pdfPage">
+      <canvas id="pdfCanvas"></canvas>
+      <canvas id="inkCanvas"></canvas>
+    </div>
+
+    <iframe
+      id="htmlEditor"
+      title="Editable HTML worksheet"
+      sandbox="allow-same-origin">
+    </iframe>
+
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="saveBtn" onclick="saveDocument()" disabled>
+      ↓ Download Completed Work
+    </button>
+
+    <button class="secondary" onclick="window.print()">
+      Print
+    </button>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <strong>Any Time Mentor</strong>
+  <div>Student Workspace</div>
+  <div class="footer-credit">
+    Powered by <strong>openEd Labs</strong>
+  </div>
+</footer>
+
+<script>
+
+/* PDF CONFIGURATION */
+
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+/* ELEMENTS */
+
+const fileInput = document.getElementById("fileInput");
+const emptyState = document.getElementById("emptyState");
+const documentArea = document.getElementById("documentArea");
+
+const pdfCanvas = document.getElementById("pdfCanvas");
+const inkCanvas = document.getElementById("inkCanvas");
+const htmlEditor = document.getElementById("htmlEditor");
+
+const ctx = inkCanvas.getContext("2d");
+
+/* STATE */
+
+let mode = null;
+let currentTool = "pen";
+
+let pdfDocument = null;
+let currentPage = 1;
+let totalPages = 1;
+
+let pageAnnotations = {};
+let undoHistory = [];
+
+let drawing = false;
+let lastX = 0;
+let lastY = 0;
+
+let currentFileName = "student-work";
+
+/* STATUS */
+
+function setStatus(message) {
+  document.getElementById("status").textContent = message;
+}
+
+function showWorkspace() {
+  emptyState.style.display = "none";
+  documentArea.style.display = "block";
+  document.getElementById("saveBtn").disabled = false;
+}
+
+/* OPEN FILE */
+
+fileInput.addEventListener("change", async function(event) {
+
+  const file = event.target.files[0];
+  if (!file) return;
+
+  currentFileName = file.name.replace(/\.(pdf|html?)$/i, "");
+
+  pageAnnotations = {};
+  undoHistory = [];
+  currentPage = 1;
+
+  try {
+
+    if (file.name.toLowerCase().endsWith(".pdf")) {
+      await openPDF(file);
+    } else {
+      await openHTML(file);
+    }
+
+  } catch(error) {
+    console.error(error);
+    alert("Unable to open this document. Please check the file and try again.");
+  }
+
+  fileInput.value = "";
+});
+
+/* PDF OPEN */
+
+async function openPDF(file) {
+
+  if (!window.pdfjsLib || !window.jspdf) {
+    alert("PDF libraries could not load. Please check your internet connection.");
+    return;
+  }
+
+  mode = "pdf";
+
+  const pdfBytes = await file.arrayBuffer();
+
+  pdfDocument = await pdfjsLib.getDocument({
+    data: new Uint8Array(pdfBytes)
+  }).promise;
+
+  totalPages = pdfDocument.numPages;
+
+  htmlEditor.style.display = "none";
+  document.getElementById("pdfPage").style.display = "block";
+  document.getElementById("pageControls").style.display = "flex";
+
+  showWorkspace();
+
+  await renderPage(1);
+
+  setStatus("PDF opened: " + file.name);
+}
+
+/* PDF PAGE RENDERING */
+
+async function renderPage(pageNumber) {
+
+  saveCurrentAnnotation();
+
+  currentPage = pageNumber;
+
+  const page = await pdfDocument.getPage(currentPage);
+
+  const baseViewport = page.getViewport({scale:1.5});
+
+  const availableWidth = Math.max(
+    300,
+    documentArea.clientWidth - 55
+  );
+
+  const pdfScale = Math.min(
+    2.5,
+    availableWidth / baseViewport.width
+  );
+
+  const viewport = page.getViewport({scale:pdfScale});
+
+  pdfCanvas.width = viewport.width;
+  pdfCanvas.height = viewport.height;
+
+  inkCanvas.width = viewport.width;
+  inkCanvas.height = viewport.height;
+
+  inkCanvas.style.width = viewport.width + "px";
+  inkCanvas.style.height = viewport.height + "px";
+
+  await page.render({
+    canvasContext:pdfCanvas.getContext("2d"),
+    viewport:viewport
+  }).promise;
+
+  ctx.clearRect(0,0,inkCanvas.width,inkCanvas.height);
+
+  if (pageAnnotations[currentPage]) {
+
+    const image = new Image();
+
+    image.onload = () => {
+      ctx.clearRect(0,0,inkCanvas.width,inkCanvas.height);
+      ctx.drawImage(image,0,0,inkCanvas.width,inkCanvas.height);
+    };
+
+    image.src = pageAnnotations[currentPage];
+  }
+
+  document.getElementById("pageNumber").textContent =
+    "Page " + currentPage + " of " + totalPages;
+}
+
+/* SAVE PAGE ANNOTATION */
+
+function saveCurrentAnnotation() {
+
+  if (mode === "pdf" && inkCanvas.width > 0) {
+    pageAnnotations[currentPage] = inkCanvas.toDataURL("image/png");
+  }
+}
+
+/* PAGE NAVIGATION */
+
+async function changePage(direction) {
+
+  if (!pdfDocument) return;
+
+  const nextPage = currentPage + direction;
+
+  if (nextPage < 1 || nextPage > totalPages) return;
+
+  await renderPage(nextPage);
+}
+
+/* OPEN HTML */
+
+async function openHTML(file) {
+
+  mode = "html";
+
+  const html = await file.text();
+
+  document.getElementById("pdfPage").style.display = "none";
+  document.getElementById("pageControls").style.display = "none";
+
+  htmlEditor.style.display = "block";
+
+  htmlEditor.srcdoc = html;
+
+  htmlEditor.onload = function() {
+
+    try {
+      const doc = htmlEditor.contentDocument;
+      doc.designMode = "on";
+      doc.body.contentEditable = "true";
+      doc.body.style.cursor = "text";
+    } catch(error) {
+      console.error(error);
+    }
+  };
+
+  showWorkspace();
+
+  setStatus("HTML opened: " + file.name);
+}
+
+/* TOOL SELECTION */
+
+function setTool(tool) {
+
+  currentTool = tool;
+
+  ["pen","highlighter","text","eraser"].forEach(name => {
+
+    const id = name === "highlighter" ? "highlighterBtn" :
+               name === "eraser" ? "eraserBtn" :
+               name + "Btn";
+
+    document.getElementById(id).classList.toggle(
+      "active",
+      name === tool
+    );
+  });
+
+  inkCanvas.style.cursor = tool === "text" ? "text" : "crosshair";
+}
+
+/* POINTER COORDINATES */
+
+function pointerPosition(event) {
+
+  const rect = inkCanvas.getBoundingClientRect();
+
+  return {
+    x:(event.clientX - rect.left) * (inkCanvas.width / rect.width),
+    y:(event.clientY - rect.top) * (inkCanvas.height / rect.height)
+  };
+}
+
+/* DRAWING */
+
+inkCanvas.addEventListener("pointerdown", function(event) {
+
+  if (mode !== "pdf") return;
+
+  const point = pointerPosition(event);
+
+  if (currentTool === "text") {
+
+    const answer = prompt("Enter your answer or text:");
+
+    if (answer) {
+
+      saveUndo();
+
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = document.getElementById("colorPicker").value;
+
+      const fontSize = Math.max(
+        16,
+        Number(document.getElementById("brushSize").value) * 5
+      );
+
+      ctx.font = fontSize + "px Arial";
+
+      answer.split("\n").forEach((line,index) => {
+        ctx.fillText(line,point.x,point.y + index * (fontSize + 5));
+      });
+
+      saveCurrentAnnotation();
+    }
+
+    return;
+  }
+
+  drawing = true;
+  lastX = point.x;
+  lastY = point.y;
+
+  saveUndo();
+
+  inkCanvas.setPointerCapture(event.pointerId);
+});
+
+inkCanvas.addEventListener("pointermove", function(event) {
+
+  if (!drawing) return;
+
+  const point = pointerPosition(event);
+
+  const size = Number(document.getElementById("brushSize").value);
+  const color = document.getElementById("colorPicker").value;
+
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  ctx.lineWidth = currentTool === "highlighter" ? size * 4 : size;
+
+  if (currentTool === "eraser") {
+
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.strokeStyle = "rgba(0,0,0,1)";
+
+  } else {
+
+    ctx.globalCompositeOperation = "source-over";
+
+    ctx.strokeStyle = currentTool === "highlighter"
+      ? "rgba(255,220,0,0.35)"
+      : color;
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(lastX,lastY);
+  ctx.lineTo(point.x,point.y);
+  ctx.stroke();
+
+  lastX = point.x;
+  lastY = point.y;
+});
+
+function finishDrawing() {
+
+  if (!drawing) return;
+
+  drawing = false;
+  ctx.globalCompositeOperation = "source-over";
+
+  saveCurrentAnnotation();
+}
+
+inkCanvas.addEventListener("pointerup",finishDrawing);
+inkCanvas.addEventListener("pointercancel",finishDrawing);
+inkCanvas.addEventListener("pointerleave",finishDrawing);
+
+/* UNDO */
+
+function saveUndo() {
+
+  if (mode !== "pdf") return;
+
+  undoHistory.push({
+    page:currentPage,
+    image:inkCanvas.toDataURL("image/png")
+  });
+
+  if (undoHistory.length > 40) {
+    undoHistory.shift();
+  }
+}
+
+function undoLast() {
+
+  const index = undoHistory.map(item => item.page).lastIndexOf(currentPage);
+
+  if (index === -1) {
+    alert("No more actions to undo on this page.");
+    return;
+  }
+
+  const previous = undoHistory[index];
+
+  undoHistory.splice(index,1);
+
+  const image = new Image();
+
+  image.onload = function() {
+    ctx.clearRect(0,0,inkCanvas.width,inkCanvas.height);
+    ctx.drawImage(image,0,0);
+    saveCurrentAnnotation();
+  };
+
+  image.src = previous.image;
+}
+
+/* CLEAR PAGE */
+
+function clearPage() {
+
+  if (mode === "pdf") {
+
+    if (!confirm("Clear all writing on this page?")) return;
+
+    saveUndo();
+    ctx.clearRect(0,0,inkCanvas.width,inkCanvas.height);
+    saveCurrentAnnotation();
+
+  } else if (mode === "html") {
+
+    alert("Use Ctrl + Z inside the HTML document to undo edits.");
+  }
+}
+
+/* DOWNLOAD */
+
+function downloadBlob(blob,filename) {
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url),2000);
+}
+
+/* SAVE DOCUMENT */
+
+async function saveDocument() {
+
+  if (mode === "html") {
+
+    const doc = htmlEditor.contentDocument;
+
+    if (!doc) return;
+
+    const output = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
+
+    downloadBlob(
+      new Blob([output],{type:"text/html;charset=utf-8"}),
+      currentFileName + "-completed.html"
+    );
+
+    setStatus("Completed HTML downloaded");
+
+    return;
+  }
+
+  if (mode === "pdf") {
+    await exportPDF();
+  }
+}
+
+/* EXPORT ANNOTATED PDF */
+
+async function exportPDF() {
+
+  saveCurrentAnnotation();
+
+  const {jsPDF} = window.jspdf;
+
+  let outputPDF = null;
+
+  for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
+
+    const page = await pdfDocument.getPage(pageNumber);
+
+    const viewport = page.getViewport({scale:1.5});
+
+    const tempCanvas = document.createElement("canvas");
+
+    tempCanvas.width = viewport.width;
+    tempCanvas.height = viewport.height;
+
+    await page.render({
+      canvasContext:tempCanvas.getContext("2d"),
+      viewport:viewport
+    }).promise;
+
+    if (pageAnnotations[pageNumber]) {
+
+      const image = new Image();
+
+      await new Promise(resolve => {
+        image.onload = resolve;
+        image.src = pageAnnotations[pageNumber];
+      });
+
+      tempCanvas.getContext("2d").drawImage(
+        image,0,0,tempCanvas.width,tempCanvas.height
+      );
+    }
+
+    const imageData = tempCanvas.toDataURL("image/jpeg",0.92);
+
+    const orientation = viewport.width > viewport.height
+      ? "landscape"
+      : "portrait";
+
+    if (!outputPDF) {
+
+      outputPDF = new jsPDF({
+        orientation:orientation,
+        unit:"pt",
+        format:[viewport.width,viewport.height]
+      });
+
+    } else {
+
+      outputPDF.addPage(
+        [viewport.width,viewport.height],
+        orientation
+      );
+    }
+
+    outputPDF.addImage(
+      imageData,
+      "JPEG",
+      0,0,viewport.width,viewport.height
+    );
+  }
+
+  outputPDF.save(currentFileName + "-completed.pdf");
+
+  setStatus("Completed PDF downloaded");
+}
+
+/* INITIAL TOOL */
+
+setTool("pen");
+
+</script>
+
+</body>
+</html>
+
